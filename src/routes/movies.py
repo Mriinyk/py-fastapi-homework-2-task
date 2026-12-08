@@ -158,7 +158,7 @@ async def create_movie(
         )
         .where(MovieModel.id == movie.id)
     )
-    return result.scalars().first()
+    return result.unique().scalars().first()
 
 
 @router.get("/movies/{movie_id}/", response_model=MovieDetailSchema)
@@ -173,7 +173,7 @@ async def get_movie(movie_id: int, db: AsyncSession = Depends(get_db)):
         )
         .where(MovieModel.id == movie_id)
     )
-    movie = result.scalars().first()
+    movie = result.unique().scalars().first()
     if movie is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
     return movie

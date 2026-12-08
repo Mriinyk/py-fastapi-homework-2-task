@@ -2,6 +2,7 @@ import calendar
 import datetime
 from typing import Optional
 
+import pycountry
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from database.models import MovieStatusEnum
@@ -95,12 +96,20 @@ class MovieCreateSchema(BaseModel):
     status: MovieStatusEnum
     budget: float = Field(ge=0)
     revenue: float = Field(ge=0)
-    country: str = Field(min_length=1, max_length=3)
+    country: str = Field(min_length=3, max_length=3)
     genres: list[str]
     actors: list[str]
     languages: list[str]
 
     _validate_date = field_validator("date")(validate_future_date)
+
+    @field_validator("country")
+    @classmethod
+    def validate_country_code(cls, value: str) -> str:
+        country_code = value.upper()
+        if pycountry.countries.get(alpha_3=country_code) is None:
+            raise ValueError("Country must be a valid ISO 3166-1 alpha-3 code.")
+        return country_code
 
 
 class MovieUpdateSchema(BaseModel):
@@ -111,5 +120,3 @@ class MovieUpdateSchema(BaseModel):
     status: Optional[MovieStatusEnum] = None
     budget: Optional[float] = Field(default=None, ge=0)
     revenue: Optional[float] = Field(default=None, ge=0)
-
-    _validate_date = field_validator("date")(validate_future_date)
